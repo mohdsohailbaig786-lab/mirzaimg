@@ -7,8 +7,17 @@ const perfStats={parses:0,cacheHits:0,fullRedraws:0,appendRedraws:0,skipped:0,la
 let canvasRevision=0;
 let previousKey='',previousResult=null,previousPhoto=null,photoRevision=0,paintAsset='',paintSignatures=[],storedScript=null;
 function parseLine(raw){let key=drawWidth+'x'+drawHeight+'|'+raw;let o=lineCache.get(key);if(o){perfStats.cacheHits++}else{o=parseUncached(raw);perfStats.parses++;if(lineCache.size>=1500)lineCache.clear();lineCache.set(key,o)}return {...o,colors:o.colors?.slice(),mods:o.mods?.slice()}}
-function update(){let start=performance.now();if(previousPhoto!==photoImage){previousPhoto=photoImage;photoRevision++}let code=document.getElementById('code').value,key=JSON.stringify([code,canvas.width,canvas.height,photoRevision,nastaliqLoaded]);if(key===previousKey&&previousResult){perfStats.skipped++;perfStats.lastMs=performance.now()-start;return previousResult}let result=compileAndPaint();previousKey=JSON.stringify([code,canvas.width,canvas.height,photoRevision,nastaliqLoaded]);previousResult=result;perfStats.lastMs=performance.now()-start;return result}
-function paintScene(){let signatures=scene.map(o=>JSON.stringify(o)),asset=canvas.width+'x'+canvas.height+'@'+canvasRevision+'|'+(scene.some(o=>o.id==='photo')?photoRevision:0)+'|'+(scene.some(o=>o.id==='urdu')?nastaliqLoaded:false);let prefix=asset===paintAsset&&paintSignatures.length<=signatures.length&&paintSignatures.every((s,i)=>s===signatures[i]);if(prefix){if(signatures.length>paintSignatures.length){scene.slice(paintSignatures.length).forEach(render);perfStats.appendRedraws++}else perfStats.skipped++}else{render({id:'clear'});scene.forEach(render);perfStats.fullRedraws++}paintSignatures=signatures;paintAsset=asset}
+function update(){let start=performance.now();if(previousPhoto!==photoImage){previousPhoto=photoImage;photoRevision++}let code=document.getElementById('code').value,key=JSON.stringify([code,canvas.width,canvas.height,photoRevision,nastaliqLoaded]);if(key===previousKey&&previousResult){perfStats.skipped++;perfStats.lastMs=performance.now()-start;return previousResult}let result=compileAndPaint();previousKey=JSON.stringify([code,canvas.width,canvas.height,photoRevision,nastaliqLoaded]);previousResult=result;if(pendingPaintKey&&!result.errors.length)document.getElementById("status").textContent=result.count+" hukm tayyar — tasveer ban rahi hai…";perfStats.lastMs=performance.now()-start;return result}
+
+let paintGeneration=0,paintPending=Promise.resolve(),pendingPaintKey='';
+async function waitForPaint(){let pending;do{pending=paintPending;await pending}while(pending!==paintPending)}
+function paintScene(){let signatures=scene.map(o=>JSON.stringify(o)),asset=canvas.width+'x'+canvas.height+'@'+canvasRevision+'|'+(scene.some(o=>o.id==='photo')?photoRevision:0)+'|'+(scene.some(o=>o.id==='urdu')?nastaliqLoaded:false),jobKey=asset+'|'+signatures.join('~');if(jobKey===pendingPaintKey){perfStats.skipped++;return}let prefix=asset===paintAsset&&paintSignatures.length<=signatures.length&&paintSignatures.every((s,i)=>s===signatures[i]),count=scene.reduce((sum,o)=>sum+(o.repeat||1),0);paintGeneration++;let generation=paintGeneration;pendingPaintKey='';
+if(count<=500){if(prefix){if(signatures.length>paintSignatures.length){scene.slice(paintSignatures.length).forEach(render);perfStats.appendRedraws++}else perfStats.skipped++}else{render({id:'clear'});scene.forEach(render);perfStats.fullRedraws++}paintSignatures=signatures;paintAsset=asset;return}
+if(prefix&&paintSignatures.length===signatures.length){perfStats.skipped++;return}
+// Bari tasveer ko chhote 4ms chunks mein banao; purani preview tab tak rehti hai.
+let stage=document.createElement('canvas');stage.width=canvas.width;stage.height=canvas.height;let stageCtx=stage.getContext('2d'),list=scene.slice(prefix?paintSignatures.length:0),index=0;pendingPaintKey=jobKey;if(prefix)stageCtx.drawImage(canvas,0,0);else{stageCtx.fillStyle=COLORS.kala;stageCtx.fillRect(0,0,stage.width,stage.height)}
+perfStats.chunkJobs=(perfStats.chunkJobs||0)+1;perfStats.lastMaxSliceMs=0;let started=performance.now();paintPending=new Promise(resolve=>{function chunk(){if(generation!==paintGeneration){resolve();return}let liveCtx=ctx,t=performance.now();ctx=stageCtx;try{do{render(list[index++])}while(index<list.length&&performance.now()-t<4)}finally{ctx=liveCtx}perfStats.lastMaxSliceMs=Math.max(perfStats.lastMaxSliceMs,performance.now()-t);if(index<list.length){setTimeout(chunk,0);return}if(generation===paintGeneration){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(stage,0,0);paintSignatures=signatures;paintAsset=asset;pendingPaintKey='';if(previousResult)document.getElementById('status').textContent=previousResult.errors.length?previousResult.errors.join('\n'):previousResult.count+' hukm tayyar — tasveer ban gayi ✓';perfStats.lastHeavyTotalMs=performance.now()-started;if(prefix)perfStats.appendRedraws++;else perfStats.fullRedraws++}resolve()}setTimeout(chunk,0)});
+}
 
 // EXTEND HERE: add a unique id, aliases, example and renderer in COMMANDS.
 let drawWidth=1080,drawHeight=1080;
@@ -52,7 +61,7 @@ if(!out.text)return {error:'Kya likhna hai? Misal: text likho "Salaam"'};
 }else if(quoted!==null||unknown.length)return {error:'yeh line samajh nahi aayi: '+raw+' — Madad mein misaal dekho.'};
 return out;
 }
-const canvas=document.getElementById('art'),ctx=canvas.getContext('2d');
+const canvas=document.getElementById('art');let ctx=canvas.getContext('2d');
 function polygon(points){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill()}
 function renderV1(o){if(o.skip||o.error)return;let m=o.mods,sz=m.includes('large')?220:m.includes('small')?75:145,s=o.size??sz,x=o.x??(m.includes('left')?270:m.includes('right')?810:540),y=o.y??(m.includes('top')?270:m.includes('bottom')?810:540),color=o.colors[0]||'#d9af56';ctx.save();ctx.fillStyle=color;ctx.strokeStyle=color;ctx.lineWidth=8;
 switch(o.id){case 'clear':ctx.clearRect(0,0,1080,1080);ctx.fillStyle=COLORS.kala;ctx.fillRect(0,0,1080,1080);break;
@@ -150,6 +159,10 @@ function applyDimensions(w,h){if(canvas.width!==w||canvas.height!==h){canvas.wid
 function patterned(color,kind){let key=color+'|'+kind;if(patternCache.has(key))return patternCache.get(key);let tile=document.createElement('canvas');tile.width=tile.height=32;let p=tile.getContext('2d');p.fillStyle=color;p.fillRect(0,0,32,32);p.fillStyle='rgba(255,255,255,.55)';p.strokeStyle='rgba(0,0,0,.4)';if(kind==='dots'){p.beginPath();p.arc(8,8,4,0,Math.PI*2);p.arc(24,24,4,0,Math.PI*2);p.fill()}else{p.lineWidth=8;p.beginPath();p.moveTo(-8,8);p.lineTo(24,40);p.moveTo(8,-8);p.lineTo(40,24);p.stroke()}let result=ctx.createPattern(tile,'repeat');if(patternCache.size>=64)patternCache.clear();patternCache.set(key,result);return result}
 function renderScene(o){let W=canvas.width,H=canvas.height,B=Math.min(W,H),morning=o.sceneKind==='morning';let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,morning?'#5d8bba':'#070c1e');g.addColorStop(1,morning?'#ffce88':'#292442');ctx.save();ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore();if(morning){render({id:'sun',colors:['#ffd477'],mods:[],x:W*.5,y:H*.62,size:B*.14})}else{render({id:'moon',colors:['#e6c16d'],mods:[],x:W*.74,y:H*.17,size:B*.09});for(let i=0;i<32;i++){let a=((i*73+19)%103)/103,b=((i*47+11)%101)/101;render({id:'star',colors:['#f7dfa4'],mods:[],x:W*(.06+a*.88),y:H*(.04+b*.48),size:B*(o.sceneKind==='moonNight'&&i%6===0?.012:.004)})}}}
 
+
+const geometryCache=new Map();
+function cachedGeometry(id,x,y,s){let key=id+'|'+x+'|'+y+'|'+s,p=geometryCache.get(key);if(p)return p;p=new Path2D();if(id==='circle')p.arc(x,y,s,0,Math.PI*2);else if(id==='ellipse')p.ellipse(x,y,s,s*.6,0,0,Math.PI*2);else{let points=id==='star'?Array.from({length:10},(_,j)=>{let a=-Math.PI/2+j*Math.PI/5,r=j%2?s*.43:s;return [x+Math.cos(a)*r,y+Math.sin(a)*r]}):[[x,y-s],[x+s,y+s*.8],[x-s,y+s*.8]];points.forEach((a,j)=>j?p.lineTo(...a):p.moveTo(...a));p.closePath()}if(geometryCache.size>=3000)geometryCache.clear();geometryCache.set(key,p);return p}
+
 function render(o){
 if(o.id==='scene'){renderScene(o);return}
 if(o.skip||o.error)return;let W=canvas.width,H=canvas.height,B=Math.min(W,H),m=o.mods||[],s=o.size??(m.includes('large')?B*.204:m.includes('small')?B*.0694:B*.1343),x=o.x??(m.includes('left')?W*.25:m.includes('right')?W*.75:W*.5),y=o.y??(m.includes('top')?H*.25:m.includes('bottom')?H*.75:H*.5),n=o.repeat||1;
@@ -163,13 +176,13 @@ case 'clear':ctx.globalAlpha=1;ctx.clearRect(0,0,W,H);ctx.fillStyle=COLORS.kala;
 case 'background':ctx.fillRect(0,0,W,H);break;
 case 'gradient':{let g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,o.colors[0]||'#101115');g.addColorStop(1,o.colors[1]||'#d9af56');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);break}
 case 'beads':{for(let j=0;j<33;j++){let a=-Math.PI/2+j*Math.PI*2/33;ctx.beginPath();ctx.arc(px+Math.cos(a)*sz*.72,py+Math.sin(a)*sz*.92,sz*.065,0,Math.PI*2);ctx.fill()}ctx.beginPath();ctx.arc(px,py+sz*1.1,sz*.09,0,Math.PI*2);ctx.fill();ctx.lineWidth=Math.max(2,sz*.018);ctx.beginPath();ctx.moveTo(px,py+sz*.92);ctx.lineTo(px,py+sz*1.25);for(let j=-4;j<=4;j++){ctx.moveTo(px,py+sz*1.2);ctx.lineTo(px+j*sz*.035,py+sz*1.52)}ctx.stroke();break}
-case 'circle':ctx.beginPath();ctx.arc(px,py,sz,0,Math.PI*2);ctx.fill();break;
+case 'circle':ctx.fill(cachedGeometry('circle',px,py,sz));break;
 case 'rectangle':ctx.fillRect(px-sz,py-sz*.55,2*sz,sz*1.1);break;
 case 'square':ctx.fillRect(px-sz,py-sz,2*sz,2*sz);break;
-case 'ellipse':ctx.beginPath();ctx.ellipse(px,py,sz,sz*.6,0,0,Math.PI*2);ctx.fill();break;
+case 'ellipse':ctx.fill(cachedGeometry('ellipse',px,py,sz));break;
 case 'line':ctx.lineWidth=Math.max(2,sz/18);ctx.beginPath();ctx.moveTo(px-sz*1.8,py);ctx.lineTo(px+sz*1.8,py);ctx.stroke();break;
-case 'star':{let p=[];for(let j=0;j<10;j++){let a=-Math.PI/2+j*Math.PI/5,r=j%2?sz*.43:sz;p.push([px+Math.cos(a)*r,py+Math.sin(a)*r])}poly(p);break}
-case 'triangle':poly([[px,py-sz],[px+sz,py+sz*.8],[px-sz,py+sz*.8]]);break;
+case 'star':ctx.fill(cachedGeometry('star',px,py,sz));break;
+case 'triangle':ctx.fill(cachedGeometry('triangle',px,py,sz));break;
 case 'heart':ctx.beginPath();ctx.moveTo(px,py+sz*.85);ctx.bezierCurveTo(px-sz*2,py-sz*.3,px-sz*.7,py-sz*1.6,px,py-sz*.65);ctx.bezierCurveTo(px+sz*.7,py-sz*1.6,px+sz*2,py-sz*.3,px,py+sz*.85);ctx.fill();break;
 case 'text':{let font=o.size??(m.includes('large')?96:m.includes('small')?36:64);ctx.font='700 '+font+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';paintText(o,px,py,font,Math.max(1,Math.min(px,W-px)*2-44));break}
 case 'border':ctx.lineWidth=o.size??(m.includes('large')?24:m.includes('small')?4:10);ctx.strokeRect(40,40,W-80,H-80);break;
@@ -213,7 +226,7 @@ paintScene();if(lines.length>200)errors.push('Sirf pehli 200 lines chalayi gayi 
 
 let timer;function updateV1(){const lines=document.getElementById('code').value.split('\n');render({id:'clear',colors:[],mods:[]});let errors=[],count=0;lines.slice(0,200).forEach((line,i)=>{let o=parseLine(line);if(o.error)errors.push('Line '+(i+1)+': '+o.error);else if(!o.skip){render(o);count++}});if(lines.length>200)errors.push('Sirf pehli 200 lines chalayi gayi hain.');document.getElementById('status').textContent=errors.length?errors.join('\n'):count+' hukm tayyar — tasveer ban gayi ✓';try{localStorage.setItem('mirzaimg-script',document.getElementById('code').value)}catch(e){}return {count,errors}}
 let editor=document.getElementById('code');try{editor.value=localStorage.getItem('mirzaimg-script')??EXAMPLES[0]}catch(e){editor.value=EXAMPLES[0]}editor.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(update,120)});document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{editor.value=EXAMPLES[Number(b.dataset.example)];update()});
-document.getElementById('download').onclick=async()=>{await waitForUrdu();update();canvas['to'+'Blob'](blob=>{if(!blob){document.getElementById('downloadStatus').textContent='PNG nahin ban saka. Dobara koshish karo.';return}let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mirzaimg-'+canvas.width+'x'+canvas.height+'-'+Date.now()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);document.getElementById('downloadStatus').textContent='PNG tayyar — Downloads mein dekho.'},'image/png')};
+document.getElementById('download').onclick=async()=>{await waitForUrdu();update();await waitForPaint();canvas['to'+'Blob'](blob=>{if(!blob){document.getElementById('downloadStatus').textContent='PNG nahin ban saka. Dobara koshish karo.';return}let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mirzaimg-'+canvas.width+'x'+canvas.height+'-'+Date.now()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);document.getElementById('downloadStatus').textContent='PNG tayyar — Downloads mein dekho.'},'image/png')};
 COMMANDS.forEach(c=>{let a=document.createElement('article'),b=document.createElement('b'),code=document.createElement('code');b.textContent=c.label;code.textContent=c.example;a.append(b,code);document.getElementById('help').append(a)});
 function selfTest(){let cases=[];for(const c of COMMANDS.filter(c=>["background","gradient","circle","rectangle","square","ellipse","line","star","heart","triangle","text","border","clear"].includes(c.id))){let noun=c.names[0];let tail=c.id==='text'?' "Salaam"':'';for(const phrase of [noun+' banao',noun+' bana do',noun+' kardo','sunehra '+noun+' bana',noun+' laga do',noun+' dalo','  '+noun.toUpperCase()+'   BANA   DO! ',noun+' bnao',noun+' kar do upar',noun+' banao chhota bayein',noun+' zara please banao',noun+' banao x 400 y 500 size 80']){let input=phrase+tail,o=parseLine(input);cases.push({input,pass:o.id===c.id&&!o.error})}for(const alias of c.names){let input=alias+' banao'+tail;cases.push({input,pass:parseLine(input).id===c.id})}}
 for(const input of ['spaceship banao','circle bananafish','star nonsense','text likho','circle x -5','circle y nope','circle size 0','circle star banao','text likho "unclosed'])cases.push({input,pass:!!parseLine(input).error});for(const input of ['', '  ','// sirf comment'])cases.push({input,pass:!!parseLine(input).skip});for(const script of EXAMPLES)for(const input of script.split('\n'))cases.push({input,pass:!parseLine(input).error});return {total:cases.length,passed:cases.filter(x=>x.pass).length,failed:cases.filter(x=>!x.pass)}}
@@ -263,7 +276,7 @@ for(let [input,key,value] of [['masjid banao chamak','glow',true],['text likho Y
 for(let input of ['copy karo x nope','copy karo x -1','aaina nonsense','script bachao','square banao kinaara','masjid spaceship','sona banao'])cases.push({input,pass:!!parseLine(input).error});return {total:cases.length,passed:cases.filter(t=>t.pass).length,failed:cases.filter(t=>!t.pass)}}
 
 try{let savedFormat=localStorage.getItem("mirzaimg-format");if(validFormat(savedFormat)){document.getElementById("format").value=savedFormat;setFormat(savedFormat)}}catch(e){}
-window.Mirzaimg={perfStats,parseLine,render,update,selfTest,advancedTest,natureTest,islamicTest,saveCurrent,COMMANDS,EXAMPLES,setFormat,waitForUrdu};update();
+window.Mirzaimg={waitForPaint,perfStats,parseLine,render,update,selfTest,advancedTest,natureTest,islamicTest,saveCurrent,COMMANDS,EXAMPLES,setFormat,waitForUrdu};update();
 
 const NIGHT_SHORTS="raat banao\nborder banao sunehra chhota\ntasbeeh banao sunehra x 540 y 720 size 230 chamak\nUrdu likho \"ذکر سے سکون\" sunehra y 1240 size 80\ngradient likho \"ZIKR SE SUKOON\" sunehra safed y 1460 size 62\ntext likho \"Har lamha, aik nayi umeed.\" safed y 1630 size 34";
 document.getElementById('nightExample').onclick=()=>{editor.value=NIGHT_SHORTS;setFormat('1080x1920')};
@@ -301,5 +314,19 @@ editor.value='background kala\ncircle banao\nsize karo 900 600\nsize karo 1080 1
 
 editor.value=savedCode;setFormat(savedFormat);return {total:checks.length,passed:checks.filter(c=>c.pass).length,failed:checks.filter(c=>!c.pass)}}
 window.Mirzaimg.accuracyTest=accuracyTest;
+
+
+async function deepAccuracyTest(){let result=await accuracyTest(),extra=[],savedCode=editor.value,savedFormat=canvas.width+'x'+canvas.height;let record=(name,pass)=>extra.push({name,pass:!!pass}),heavy='background kala\n'+Array.from({length:18},(_,i)=>'50 '+(i%2?'star banao sunehra dhabedar':'circle banao laal bindiyan')+' size 10').join('\n');
+for(let format of ['1080x1080','1080x1920','1920x1080','1200x900']){editor.value='';setFormat(format);editor.value=heavy;let jobs=perfStats.chunkJobs||0;update();record(format+' heavy job scheduled',perfStats.chunkJobs===jobs+1);let generation=paintGeneration;update();record(format+' unchanged does not restart job',paintGeneration===generation);editor.value+='\n// same drawing';update();record(format+' comment does not restart job',paintGeneration===generation);await waitForPaint();record(format+' heavy final scene exact',paintSignatures.join('|')===scene.map(o=>JSON.stringify(o)).join('|')&&!pendingPaintKey);record(format+' heavy slices budget',perfStats.lastMaxSliceMs<50);
+editor.value=heavy.replace('kala','neela');update();editor.value='background kala\nstar banao';update();await waitForPaint();record(format+' stale job cannot overwrite new scene',paintSignatures.length===2&&paintSignatures[1].includes('star')&&scene[1].id==='star');
+editor.value=heavy;update();editor.value=heavy.replace('laal','hara');update();await waitForPaint();record(format+' latest heavy edit wins',paintSignatures.join('|')===scene.map(o=>JSON.stringify(o)).join('|'));
+}
+for(let id of ['circle','ellipse','star','triangle']){record(id+' geometry reused',cachedGeometry(id,100,100,30)===cachedGeometry(id,100,100,30));record(id+' geometry coordinates separated',cachedGeometry(id,100,100,30)!==cachedGeometry(id,101,100,30))}
+editor.value=heavy;update();editor.value='size karo 1200 900\ncircle banao';update();await waitForPaint();record('resize cancels old job',canvas.width===1200&&canvas.height===900&&paintSignatures.length===1&&scene[0].id==='circle');
+
+editor.value='background kala';update();let jobStart=perfStats.chunkJobs||0;for(let i=0;i<12;i++){editor.value=heavy+'\ntext likho "TYPING '+i+'"';editor.dispatchEvent(new Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,5))}await new Promise(r=>setTimeout(r,180));await waitForPaint();record('rapid typing debounced to one heavy job',(perfStats.chunkJobs||0)===jobStart+1);record('rapid typing latest caption wins',scene[scene.length-1].text==='TYPING 11');
+
+editor.value=savedCode;setFormat(savedFormat);await waitForPaint();return {total:result.total+extra.length,passed:result.passed+extra.filter(c=>c.pass).length,failed:[...result.failed,...extra.filter(c=>!c.pass)]}}
+window.Mirzaimg.deepAccuracyTest=deepAccuracyTest;
 
 </script></body></html>
