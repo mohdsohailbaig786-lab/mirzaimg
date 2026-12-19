@@ -1,101 +1,91 @@
-# Mirzaimg v3
+# Mirzaimg v4
 
 Mohd Sohail Baig ki apni Roman Urdu image coding zubaan.
 
 App: https://mohdsohailbaig786-lab.github.io/mirzaimg/
 
-Yeh deterministic drawing language hai, AI image model nahin. Lafz shapes, Urdu/Roman text aur posters banate hain. Koi server, paid API, sign-up, music, tracking code ya watermark nahin. Drawing aur photo processing browser mein hoti hai. V3 mein Noto Nastaliq Urdu Google Fonts CDN se load hota hai; font na mile to Arabic-capable serif fallback rehta hai. Pehli baar font ke liye internet chahiye. Photo/script server par upload nahin hote.
+Client-side canvas app: koi server, paid API, sign-up, music ya watermark nahin. Yeh deterministic drawing parser hai, AI image model nahin. Sirf optional Noto Nastaliq Urdu font Google Fonts se load hota hai. Drawing, photo aur scripts apne browser mein rehte hain.
 
-## Shuru kaise karein
-Size chuno, phir har line par aik hukm likho. Preview khud badalta hai. PNG mehfooz karo se asli canvas size ka PNG milega. Script aur size is browser ke localStorage mein rehte hain. Photo sirf memory mein rehti hai; refresh par dobara chunni hogi.
+## Shuru karo
+Canvas size chuno, har line par aik hukm likho; preview khud badalta hai. PNG mehfooz karo asli selected size ka PNG deta hai. Aik line par aik hukm. Banao/bana do/kardo/laga do, word order, extra spaces, uppercase aur aam filler lafz supported hain. Anjaan lafzon par friendly error; baqi valid lines chalti rehti hain. Quotes text ke liye behtar hain. // comment line hai. Had: 200 lines, har line 500 harf.
 
-## V3 — Urdu aur qudrat
+## V4 — Islamic set aur effects
 
-| Kaam | Misaal | Doosre lafz / note |
+| Kaam | Misaal | Aliases / matlab |
 |---|---|---|
-| Urdu text | Urdu likho "صبر اور شکر" sunehra upar size 80 | Actual Urdu haroof likho; quotes behtar |
-| Undo | wapas | hatavo, hatao, undo |
-| Clear | sab saaf karo | saaf sab kar do; purana clear/saaf bhi |
-| Sun | suraj banao sunehra | sooraj, sun |
-| Cloud | badal bana do safed | baadal, cloud |
-| Tree | darakht banao hara neeche | darakhat, tree |
-| Mountains | pahad banao neela neeche | pahar, mountain, mountains |
-| Rain | barish karo neela | baarish, rain |
-| Mix | rang milao laal safed | safed laal rang milaao, rang mix red white |
-| Garland | jhalar laga do sunehra | jhaalar, bunting, garland |
+| Mosque | masjid banao sunehra neeche bada | mosque; dome aur minarets, no faces |
+| Hanging lantern | qandil bana do sunehra upar | kandil, lantern |
+| Open book | kitab banao sunehra | kitaab, book; decorative open book, koi sacred text nahin |
+| Glow | text likho YAQEEN sunehra chamak | glow, roshni; shape par bhi |
+| Outline | text likho YAQEEN kinaara | kinara, outline; sirf text/Urdu |
+| Gold text | sona likho "YAQEEN" | goldtext; gold-gradient fill |
+| Mirror | aaina | aina, mirror; last item ki reflected copy |
+| Duplicate | copy karo | duplicate, naqal; default 40px offset |
+| Copy at pixels | copy karo x 700 y 900 | selected canvas ke andar coordinates |
+| Snow | barf girti hai safed | snow; 30 scattered flakes |
+| Leaves | patte banao hara | pattay, leaves; 30 scattered leaves |
+| Named script | script bachao "Meri Masjid" | Enter se save; ya Saved scripts button |
 
-Nature shapes ke rang, size aur jagah v1/v2 ki tarah badal sakte hain: suraj bana do bada upar dayein, neela badal kardo, pahad banao x 540 y 800 size 200. Darakht ki pattiyan chune hue rang ki, tana bhoora hota hai. Barish 24 scattered drops ka aik group hai. Jhalar default mein upar 9 flags lagata hai; size/y aur neeche/beech bhi chalte hain.
+Chamak/kinaara usi line par ya agli line par last item ko lagte hain. Glow selected rang ka halo hai; saaya kaala drop-shadow hai. Dono diye hon to glow ka shadow effect pehle aata hai. Sona likho actual Urdu haroof ke saath ho to Nastaliq text bhi bana sakta hai. Sona likho Roman Urdu ko translate nahin karta.
 
-### Urdu font aur captions
-Urdu likho actual Urdu script render karta hai, Roman Urdu ko translate nahin karta. Canvas direction RTL hai. Noto Nastaliq Urdu 700 font Google Fonts se load hota hai, fallback Noto Naskh Arabic/serif hai. Font status editor ke upar dikhta hai. Font load hone par preview dobara banta hai. PNG se pehle font ke liye bounded wait hota hai; network fail ho to fallback aur uska status saaf dikhta hai. Urdu ke liye font thora bara aur lines ke darmiyan zyada faasla rakho.
+Aaina original ko rakhta hai aur canvas ki vertical middle line ke doosri taraf horizontally flipped copy banata hai. Center ka item center par overlap kar sakta hai; test ke liye bayein/dayein use karo. Copy original rakhta hai; x/y na do to 40 pixels aage/neeche. Repeated group ki copy poore group ko duplicate karti hai. Effects copy mein rehte hain. Wapas last copy hata sakta hai.
 
-Urdu + Roman Shorts button size aur paired caption script dono set karta hai:
+### Masjid Shorts example
+Masjid Urdu Shorts button yeh 1080x1920 script aur size set karta hai:
 
 ~~~text
 background kala
 border banao sunehra
-chaand banao sunehra x 540 y 280 size 90
-Urdu likho "صبر اور شکر" sunehra y 650 size 100
-text likho "SABR AUR SHUKR" safed y 900 size 64
-mod banao sunehra y 1060 size 180
-Urdu likho "ہر حال میں شکر" sunehra y 1260 size 65
-text likho "Har haal mein shukr." safed y 1460 size 38
+qandil banao sunehra x 220 y 230 size 65 chamak
+aaina
+masjid banao sunehra x 540 y 720 size 250 chamak
+Urdu likho "یقین اور امید" sunehra y 1170 size 80
+sona likho "YAQEEN AUR UMEED" y 1400 size 59 kinaara
+text likho "Har nayi subah, aik nayi umeed." safed y 1590 size 32
 ~~~
 
-### Undo aur rang milana
-Wapas/hatavo aakhri drawn shape, text, border ya photo item hata deta hai. Repeated group aik item hai, is liye poora group hatega. Background/gradient ko undo se nahin hataya jata. Koi item na ho to friendly error. Sab saaf karo sab pehle ke items aur pending mix mita kar kaala canvas reset karta hai.
+## Apni scripts bachao, kholo, mitao
+Editor ke neeche Apni scripts / Saved scripts kholo. Naam likho aur Script bachao / Save dabao. Ya script mein script bachao "Meri Masjid" likhkar us line par Enter dabao. Button ke naam field ko khaali rakho to aakhri save-command ka naam use hota hai. Preview redraw save ko khud execute nahin karta, taa-ke adhure naam aur font redraw par library overwrite na ho.
 
-Rang milao do pehchane named colors ko 50:50 RGB channel average karta hai (paint/pigment simulation nahin). Laal + safed = #f6a9a9. Mix sirf agle shape/text/border par lagta hai aur us line ke rang ko override karta hai; background/gradient/photo mix ko consume nahin karte. Agla mix pehle pending mix ko replace karta hai. Koi bhi rang v2 ki tarah mojood hai.
+Kholo button script aur canvas format wapas lata hai. Mitao sirf woh saved entry delete karta hai; current editor nahin mitata. Same naam par explicitly save karne se overwrite hota hai. 20 scripts, har naam 1–60 harf aur har script 100,000 harf tak. Storage full/band ho to friendly message. Photo image file library mein save nahin hoti. Browser data clear karne, private browsing khatam karne ya device badalne par local scripts kho sakti hain. Koi cloud sync nahin.
 
-## V1 ke tamam 13 hukm
+## Purane commands sab mojood
 
-| Hukm | Misaal | Aliases |
-|---|---|---|
-| background | background kala | bg, pasmanzar |
-| gradient | gradient laga do neela gulabi | rangdhalan |
-| circle | sunehra circle bana do | gola, daera, daira |
-| rectangle | rectangle banao hara | mustateel |
-| square | square kardo laal | chokor, chaukor |
-| ellipse | oval banao gulabi | ellipse, baizvi |
-| line | line kheencho sunehra | lakeer, lakir |
-| star | star banao sunehra | sitara, sitaara |
-| heart | dil banao gulabi | heart |
-| triangle | triangle banao neela | tikon, tikona |
-| text | text likhho "Salaam" safed | likho, likhho, likhdo, likhna |
-| border | border laga do sunehra | frame, hashiya |
-| clear | canvas saaf kar do | clear, reset, mitado |
+| V1 hukm | Misaal / aliases |
+|---|---|
+| background | background kala; bg, pasmanzar |
+| gradient | gradient laga do neela gulabi; rangdhalan |
+| circle | sunehra circle bana do; gola, daera, daira |
+| rectangle | rectangle banao hara; mustateel |
+| square | square kardo laal; chokor, chaukor |
+| ellipse | oval banao gulabi; baizvi |
+| line | line kheencho sunehra; lakeer, lakir |
+| star | star banao sunehra; sitara, sitaara |
+| heart | dil banao gulabi |
+| triangle | triangle banao neela; tikon, tikona |
+| text | text likhho "Salaam" safed; likho, likhdo, likhna |
+| border | border laga do sunehra; frame, hashiya |
+| clear | canvas saaf kar do; clear, reset, mitado |
 
-## V2 advanced batch bhi mojood
+V2: chaand/moon/crescent, heera/diamond, phool/flower, mod/curve, photo dalo. Square banao laal phir square ghumao 45 aakhri shape ko ghumata hai; naam match hona chahiye. Degree -3600 se 3600. Halka (45%) ya halka 30; saaya. Koi bhi rang session-seeded random hue deta hai. Text likho SALAAM bada 100 bhi. Repeats: 5 star banao, teen circle chhote, star banao 5 baar; had 50, automatic grid explicit x/y se pehle.
 
-- Chaand/moon/crescent, heera/diamond, phool/flower, mod/curve: normal banao/bana do/kardo, rang/size/position modifiers.
-- Square banao laal, phir agli line square ghumao 45. Rotation aakhri shape ko ghumati hai, nayi shape nahin banati. Ghumao -30 bhi; had -3600 se 3600. Naam diya ho to last shape wohi honi chahiye.
-- Circle banao laal halka = 45% opacity. Halka 30 agli line par bhi. 0–100 feesad, ya 0–1 decimal.
-- Star banao sunehra saaya, ya agli line saaya. Kaala drop shadow roshan background par saaf nazar aata hai.
-- Circle banao koi bhi rang; ya agli line koi bhi rang. Session-seeded random hue editing ke darmiyan stable rehta hai; reload par seed badalta hai.
-- Text likho SALAAM bada 100; ya text likho "SALAAM" size 100.
-- 5 star banao, teen circle chhote, star banao 5 baar. Aik/ek se das tak number words aur 1–50 digits. Repeat grid auto layout use karta hai, explicit x/y se pehle. Text ke numbers repeat nahin bante.
-- Photo picker se 12 MB tak image chuno, phir photo dalo bada beech mein. Aspect ratio rehta hai; size half-width hai. Rotation, halka, saaya bhi. Browser PNG/JPG aasani se kholta hai. Photo hatao memory/file selection saaf karta hai. Photo server par nahin jati.
+Photo picker se 12 MB tak browser-readable image chuno, phir photo dalo bada beech mein. Aspect ratio rehta hai, size half-width. Rotation/opacity/shadow chalte hain. Photo server par nahin jati; refresh par dobara chuno. Photo hatao memory selection saaf karta hai.
+
+V3: Urdu likho "صبر اور شکر" sunehra upar size 80; suraj/sooraj, badal/baadal, darakht/darakhat, pahad/pahar, barish/baarish, jhalar/jhaalar. Nature items rang/size/jagah accept karte hain. Tree tana bhoora, pattiyan selected rang ki. Barish 24 scattered drops, jhalar 9 flags.
+
+Urdu actual Urdu script hai, translation nahin. RTL aur Noto Nastaliq Urdu 700 Google Fonts se, Noto Naskh Arabic/serif fallback. Font status editor par. Font load par redraw aur PNG se pehle bounded wait hota hai. Urdu ke liye bara font aur lines mein zyada faasla rakho.
+
+Wapas/hatavo/hatao/undo last drawn item hata dete hain; repeat group atomic, background/gradient excluded. Sab saaf karo scene aur pending mix reset karta hai. Rang milao laal safed do named colors ka 50:50 RGB average hai (#f6a9a9), paint/pigment simulation nahin. Sirf next shape/text/border ko rang milta hai, us line ke rang ko override karta hai; background/gradient/photo mix consume nahin karte.
 
 ## Rang, size aur jagah
-Rang: kala/black, safed/white, sunehra/gold, laal/red, neela/blue, hara/green, gulabi/pink; #RRGGBB bhi normal drawings ke liye. Mix mein do named colors lazmi. Default rang sunehra; gradient mein do rangon ki tarteeb matter karti hai.
+Kala/black, safed/white, sunehra/gold, laal/red, neela/blue, hara/green, gulabi/pink; normal drawing mein #RRGGBB bhi. Bada, chhota, darmiyana; beech mein, upar, neeche, dayein, bayein. Numeric x 540 y 350 size 120 bhi. Coordinates canvas ke pixels, size kam az kam 1. Circle size radius; text size font pixels; border size motai; baqi shapes half-width ke qareeb. Edge par bara item kat sakta hai. Lamba text available width mein fit hota hai.
 
-Bada, chhota, darmiyana; beech mein, upar, neeche, dayein, bayein. Do positions mila sakte hain. Numeric x 540 y 350 size 120 bhi. Coordinates selected canvas ki width/height tak, size 1 se sab se bare pehlu tak. Circle size radius, text size font pixels, border size motai; baqi shapes mein size half-width ke qareeb. Edge par bara item kat sakta hai. Lamba text available width par fit hota hai.
-
-Canvas dropdown: Square 1080x1080, Shorts 1080x1920, Wide 1920x1080. Named positions adjust hoti hain, numeric pixels khud adjust karo. PNG isi selected size ka hota hai. Purane examples aur naye Shorts/nature examples one tap par hain.
-
-## Parser ka andaaz
-Circle banao, circle bana do, circle kardo, circle bana sunehra, sunehra circle banao sab chalte hain. Extra spaces, uppercase aur aam punctuation/filler lafz qabool. Anjaan lafz par dostana error; ghalat line skip hoti hai aur baqi script chalti hai. Aik line par aik hukm. Quotes mein commands/rang ke lafz text hi rehte hain. // se shuru line comment. Had 200 lines aur har line 500 harf.
+Square 1080x1080, Shorts 1080x1920, Wide 1920x1080. Named positions adjust, numeric pixels khud adjust karo. Script aur format localStorage mein autosave hote hain; named library alag hai. Purane aur naye examples one tap par hain.
 
 ## Naya batch kaise jorein
-Sab app code index.html mein, bina build tool ke.
-1. COMMANDS config mein unique id, names/aliases, example aur label joro. Help list khud update hoti hai.
-2. Normal drawing ka case live render(o) switch mein joro. Colors/mods/text/x/y/size/rotation/opacity/shadow milte hain.
-3. Special syntax parseLine (v3 wrapper), parseV2 (advanced) mein; stable parseV1 core ko be-wajah na badlo. COLORS, MODS, FILLERS aur NUMBER_WORDS apni wazeh sections hain.
-4. update scene, undo, pending color mix aur last-shape operations sambhalta hai. Purane renderV1/updateV1 reference hain, live UI unhein nahin chalata.
-5. Self-tests aur phone rendering/PNG dobara check karo. Urdu font load event aur download wait text ko fallback se final font par redraw karte hain.
+Sab code index.html mein. COMMANDS config mein unique id, names, example, label. Help list automatic. Live render(o) switch mein drawing case, paintText mein text effects. ParseLine v4 wrapper; parseV3, parseV2 aur stable parseV1 pehle ke layers. COLORS, MODS, FILLERS, NUMBER_WORDS alag sections. Update scene, mirror/copy, undo, pending mix sambhalta hai. Library helpers explicit save/load/delete sambhalte hain. Purane renderV1/updateV1 reference hain, live UI unhein nahin chalata.
 
-## Repeatable parser checks
-Browser console: Mirzaimg.selfTest() = v1 224; Mirzaimg.advancedTest() = v2 66; Mirzaimg.natureTest() = v3 120. Live v3 par sab 410/410 passed. Yeh parser assertions hain; actual drawing, undo, mixed color, photo aur font glyphs ka visual test alag hai. 390x844 phone viewport target hai; physical Redmi hardware test nahin.
+## Tests aur hosting
+Console: Mirzaimg.selfTest() v1 224; advancedTest() v2 66; natureTest() v3 120; islamicTest() v4 100. Pehle 410 regression checks aur 100 naye parser checks hain. Drawing, glow, mirror/copy, font glyphs, local save/reload/delete aur PNG dimensions phone viewport par alag verify karo. Target 390x844; physical Redmi test nahin.
 
-## Hosting
-Existing GitHub Pages: main branch, / (root). Index aur README edit/commit karo; deployment ke baad canonical app check karo. Koi paid API key nahin. Sirf optional Google Fonts CSS/font files external dependency hain; baqi app inline client-side hai.
+GitHub Pages main / root se deploy hota hai. No build step, server ya paid key. Optional Google Fonts hi external font dependency hai. Drawing aur saved scripts is device/browser mein rehte hain.
