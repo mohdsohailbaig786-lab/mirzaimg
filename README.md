@@ -89,3 +89,16 @@ Sab code index.html mein. COMMANDS config mein unique id, names, example, label.
 Console: Mirzaimg.selfTest() v1 224; advancedTest() v2 66; natureTest() v3 120; islamicTest() v4 100. Pehle 410 regression checks aur 100 naye parser checks hain. Drawing, glow, mirror/copy, font glyphs, local save/reload/delete aur PNG dimensions phone viewport par alag verify karo. Target 390x844; physical Redmi test nahin.
 
 GitHub Pages main / root se deploy hota hai. No build step, server ya paid key. Optional Google Fonts hi external font dependency hai. Drawing aur saved scripts is device/browser mein rehte hain.
+
+
+## V5 — tasbeeh, manzar aur apna size
+
+- `tasbeeh banao sunehra bada`: daanon ka halqa aur tassel. x/y, size, rang sab chalte hain.
+- `raat banao`, `subah banao`, `chaand raat banao`: poora simple manzar. Iske baad apna text/shape upar lagao.
+- `circle banao sunehra dhabedar`: dhariyan. `square banao laal bindiyan`: dots. Akela `dhabedar` ya `bindiyan` agle shape par lagta hai.
+- `sabse peeche` / `sabse aage`: aakhri banaye item ki layer badlo; pasmanzar se neeche nahin.
+- `size karo 1200 900`: custom PNG canvas. Har taraf 128–4096 pixels, kul 8,388,608 pixels tak (phone ki memory bachane ke liye). Teen presets bhi hain.
+- `gradient likho "SHUKR" sunehra laal`: do-rangi text. Urdu haroof quotes mein bhi de sakte hain.
+- Nayi misaal: **Raat aur tasbeeh Shorts**.
+
+Naye hukm parseLine ke V5 section mein hain; drawing render/renderScene mein aur tasbeeh COMMANDS config mein. Purana parser alag parseV4 mein barkarar hai.
