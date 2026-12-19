@@ -192,4 +192,9 @@ URL ke aakhir mein ?fallback=1 lagao: Worker, IndexedDB, Web Share, modern clipb
 
 ### Verification
 
-Browser console mein: await Mirzaimg.verifyPhases(); phir await Mirzaimg.verifyEditor(). Pehla 3,668 checks (3,009 asal regression +659 naye), doosra 92 UI/storage/worker checks. Jama 3,760/3,760 (100%) candidate build mein normal aur forced fallback dono par pass. Phone viewport 390x844, horizontal overflow nahin. Is mein synthetic non-face photo fixture, autocomplete, error jump, pinch/reset, random scenes, gallery, temporary save/rename/delete, heavy-worker result aur stale-job cancellation shamil hain. Physical Redmi 8 hardware par measurement ka daawa nahin. Test saved script ko restore karta hai aur temporary library entry mita deta hai.
+Browser console mein: await Mirzaimg.verifyPhases(); phir await Mirzaimg.verifyEditor(). Pehla 3,725 checks (3,009 asal regression +716 naye), doosra 92 UI/storage/worker checks. Jama 3,817/3,817 (100%) final build mein normal aur forced fallback dono par pass. Phone viewport 390x844, horizontal overflow nahin. Is mein synthetic non-face photo fixture, autocomplete, error jump, pinch/reset, random scenes, gallery, temporary save/rename/delete, heavy-worker result aur stale-job cancellation shamil hain. Physical Redmi 8 hardware par measurement ka daawa nahin. Test saved script ko restore karta hai aur temporary library entry mita deta hai.
+
+
+### Lafzon ki tarteeb aur text case
+
+Final grammar pass mein 57 mazeed checks: rang jamuni badlo / badlo rang jamuni, khatt serif badlo / badlo round khatt, karo bada, kar do chhota, photo star ki shakal, aur shakal heart photo ki. Naye text styles unquoted alfaaz ka asal letter-case bhi bachate hain. Purane filler rules qayam: exact alfaaz ke liye quotes behtar hain. Mor karo / mor kar do bhi peacock banate hain. Final jama: 3,009 purane +716 naye parser/render checks +92 editor/storage/worker checks =3,817/3,817.
