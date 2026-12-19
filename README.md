@@ -117,3 +117,15 @@ Naye hukm parseLine ke V5 section mein hain; drawing render/renderScene mein aur
 Browser console: selfTest, advancedTest, natureTest, islamicTest, batch5Test aur await Mirzaimg.accuracyTest(). In sab ko Mirzaimg object par call karo. Accuracy suite chaar canvas formats (square, Shorts, wide, custom 1200x900), aliases, mixed modifiers, unknown words, long lines, comments, quotes, decimals, repeats/undo/layers aur cache invalidation check karti hai. Photo render checks ke liye pehle photo chuno. Yeh tests script/format ko aakhir mein wapas rakhte hain.
 
 390x844 browser viewport, 1080x1080 canvas, 63-line script, 12 repeated 5-star groups, 48 circles, uploaded photo aur text: 25 iterations, pehli 5 warmup nikaal kar 20 ka median. CPU parse + Canvas drawing-command submission time, GPU paint/PNG encoding nahin; physical Redmi 8 measurement nahin. Baseline vs optimized: script-change 1.50 -> 0.60ms (0.90ms / 60% kam); unchanged 1.20 -> <0.10ms (timer par 0); append-shape 1.50 -> 0.20ms (1.30ms / taqreeban 87% kam). Device/browser ke mutabiq natije badlenge.
+
+
+## Bari scripts: responsiveness pass
+
+500 se zyada expanded items hon to drawing hidden staging canvas mein taqreeban 4ms ke chunks mein hoti hai. Purani preview tab tak nazar aati hai; nayi typing purana job cancel kar sakti hai. Sirf sabse naya result lagta hai. Status ban rahi hai se ban gayi hota hai. PNG button drawing mukammal hone ka intezar karta hai. Circle/star/ellipse/triangle ki Path2D geometry bounded cache mein reuse hoti hai. Koi naya drawing command nahin jora gaya.
+
+111-line stress script: 2,880 patterned repeated shapes, 97 photo placements, text; uploaded 263,555-byte PNG; 390x844 viewport, 1080x1080 canvas. 12 runs, 3 warmups nikaal kar median9:
+- Pehle synchronous update: 5.50ms. Naye build ka update dispatch: taqreeban 1.40ms.
+- Timer responsiveness probe: 22.00 -> 5.40ms; maximum 23.40 -> 6.80ms. Yeh actual keyboard latency nahin, event-loop scheduling ka proxy hai.
+- Naye build ka poora staged result: median22.90ms, slices taqreeban4ms. Purane synchronous command submission ke5.50ms se completion tez nahin; browser ko beech mein input process karne ka waqt dene ki wajah se wall time barhta hai. Is trade-off ko chhupaya nahin gaya. GPU completion/PNG encoding shamil nahin; physical Redmi8 test nahin. Device par numbers badlenge.
+
+Final checks: 3,009/3,009 pass. Pehle224+66+120+100+86 tests, aur await Mirzaimg.deepAccuracyTest() ke2,413 checks (is mein accuracyTest bhi shamil hai; dono ko double-count na karo). Photo checks ke liye pehle photo chuno. Deep tests mein chaar canvas formats, heavy cancellation, latest edit wins, resize, geometry cache, aur12 rapid input events ko aik debounced job mein jorna verify hota hai.
