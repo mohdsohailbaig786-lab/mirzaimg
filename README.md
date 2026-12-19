@@ -102,3 +102,18 @@ GitHub Pages main / root se deploy hota hai. No build step, server ya paid key. 
 - Nayi misaal: **Raat aur tasbeeh Shorts**.
 
 Naye hukm parseLine ke V5 section mein hain; drawing render/renderScene mein aur tasbeeh COMMANDS config mein. Purana parser alag parseV4 mein barkarar hai.
+
+
+## V5 speed aur accuracy pass
+
+- Typing par 120ms ka chhota waqfa; be-wajah canvas dobara nahin banta.
+- Har unique line + canvas size ka parse cache hota hai. Cache se fresh copies milti hain, is liye mix/rotate dusri lines ko kharab nahin karte.
+- Wohi script/size/photo/font ho to redraw skip. Sirf naya item jura ho to wohi paint; purana item badle, undo/layer/size/photo/font badle to zaroori full redraw. Pattern tiles bhi reuse hoti hain.
+- Decimal x/y/size ab theek rehte hain. Layer badalne ke baad copy/rotate/undo aakhri banaye item ko target karte hain. Clear pending mix aur pattern bhi hatata hai.
+- Custom size command picker se aage hota hai: script mein size karo ho to woh final dimensions dega.
+- PNG file name mein dimensions aur waqt shamil hain.
+
+### Tests aur measurement
+Browser console: selfTest, advancedTest, natureTest, islamicTest, batch5Test aur await Mirzaimg.accuracyTest(). In sab ko Mirzaimg object par call karo. Accuracy suite chaar canvas formats (square, Shorts, wide, custom 1200x900), aliases, mixed modifiers, unknown words, long lines, comments, quotes, decimals, repeats/undo/layers aur cache invalidation check karti hai. Photo render checks ke liye pehle photo chuno. Yeh tests script/format ko aakhir mein wapas rakhte hain.
+
+390x844 browser viewport, 1080x1080 canvas, 63-line script, 12 repeated 5-star groups, 48 circles, uploaded photo aur text: 25 iterations, pehli 5 warmup nikaal kar 20 ka median. CPU parse + Canvas drawing-command submission time, GPU paint/PNG encoding nahin; physical Redmi 8 measurement nahin. Baseline vs optimized: script-change 1.50 -> 0.60ms (0.90ms / 60% kam); unchanged 1.20 -> <0.10ms (timer par 0); append-shape 1.50 -> 0.20ms (1.30ms / taqreeban 87% kam). Device/browser ke mutabiq natije badlenge.
