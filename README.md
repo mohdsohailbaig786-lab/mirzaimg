@@ -138,3 +138,27 @@ Final checks: 3,009/3,009 pass. Pehle224+66+120+100+86 tests, aur await Mirzaimg
 Misaal mein quoted text apne alfaaz se badlo. List mein | ya \n se nayi line. Khatt badlo serif / round / handwriting / sans agli Roman text par; Urdu Nastaliq apni jagah. Sarkao x/y relative pixels; bada/chhota default 1.25 guna, optional factor 0 se bara aur 10 tak. Photo ki shakal circle/star/heart aur photo ghumao degree; pehle photo chuno. Gehra 30% shade, roshan 30% tint. Font internet na ho to serif/cursive/system fallback rehta hai.
 
 Test: Mirzaimg.verifyPhases() tamam pehle ke suites aur naye checks chalata hai. Photo ke 4 checks ke liye synthetic non-face fixture istemal hota hai, asli photo wapas restore hoti hai.
+
+
+## V6 · Marhala B (16 behtariyan)
+
+- `titli banao`
+- `machli banao`
+- `parinda banao`
+- `gubbara banao`
+- `raasta banao`
+- `bijli banao`
+- `mor banao`
+- `shaam banao`
+- `fajr banao`
+- `barsaat banao`
+- `bahar banao`
+- `andhera banao`
+- `dhund banao`
+- `roshni banao`
+- `perda banao` ke saath koi rang do.
+- `jhilmil banao`
+
+Mor banao ab peacock silhouette hai; purani muri lakeer ke liye mod / curve banao istemal karo. Internal curve id compatibility ke liye qayam hai. Jaan-daron mein chehre/ankhen nahin. Jhilmil preview ki halki twinkle reduced-motion mein band; PNG static rehta hai. Worker sparkles ki geometry banata hai; Worker na ho ya ?fallback=1 ho to wohi geometry main thread par. Pehle wali parser, pattern aur geometry caches aur heavy-scene chunking qayam hain.
+
+Is marhale mein 3,009 purane checks + 586 naye checks = 3,595/3,595 pass (synthetic non-face photo fixture shamil).
