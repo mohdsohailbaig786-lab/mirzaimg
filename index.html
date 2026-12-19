@@ -206,9 +206,12 @@ case 'snow':case 'leaves':{let seed=872341;let rnd=()=>{seed=seed*16807%21474836
 
 case 'photo':if(photoImage){let width=sz*2,height=width*photoImage.height/photoImage.width;ctx.drawImage(photoImage,px-width/2,py-height/2,width,height)}break;
 }ctx.restore()}}
-function compileAndPaint(){let lines=document.getElementById('code').value.split('\n'),errors=[],count=0,pendingMix=null,pendingPattern=null,lastItem=null,history=[];scene=[];
+function compileAndPaint(){let lines=document.getElementById('code').value.split('\n'),errors=[],count=0,pendingMix=null,pendingPattern=null,lastItem=null,history=[];scene=[];activeKhatt="sans";
 lines.slice(0,200).forEach((line,i)=>{let o=parseLine(line);if(o.skip)return;if(o.error){errors.push('Line '+(i+1)+': '+o.error);return}
 
+if(o.id==='fontstyle'){activeKhatt=o.font;count++;return}
+if(['recolor','move','scale','mask'].includes(o.id)){let last=lastItem;if(!last){errors.push('Line '+(i+1)+': Pehle koi item banao.');return}if(o.id==='mask'&&last.id!=='photo'){errors.push('Line '+(i+1)+': Pehle photo dalo.');return}if(o.id==='recolor')last.colors=[o.color];if(o.id==='mask')last.mask=o.mask;if(o.id==='scale')last.scale=Math.max(.05,Math.min(10,(last.scale||1)*o.factor));if(o.id==='move'){let m=last.mods||[];last.x=(last.x??canvas.width*(m.includes('left')?.25:m.includes('right')?.75:.5))+o.dx;last.y=(last.y??canvas.height*(m.includes('top')?.25:m.includes('bottom')?.75:.5))+o.dy}count++;return}
+if(o.id==='text')o.fontStyle=activeKhatt;
 if(o.id==='resize'){applyDimensions(o.width,o.height);count++;return}
 if(o.id==='pattern'){pendingPattern=o.pattern;count++;return}
 if(o.id==='layer'){if(!lastItem||!scene.includes(lastItem)||['background','gradient','scene'].includes(lastItem.id)){errors.push('Line '+(i+1)+': Pehle koi shape ya text banao.');return}scene.splice(scene.indexOf(lastItem),1);if(o.front)scene.push(lastItem);else{let floor=0;scene.forEach((item,j)=>{if(['background','gradient','scene'].includes(item.id))floor=j+1});scene.splice(floor,0,lastItem)}count++;return}
@@ -328,5 +331,48 @@ editor.value='background kala';update();let jobStart=perfStats.chunkJobs||0;for(
 
 editor.value=savedCode;setFormat(savedFormat);await waitForPaint();return {total:result.total+extra.length,passed:result.passed+extra.filter(c=>c.pass).length,failed:[...result.failed,...extra.filter(c=>!c.pass)]}}
 window.Mirzaimg.deepAccuracyTest=deepAccuracyTest;
+
+
+// V6 phase A: extensions leave the original grammar and caches intact.
+Object.assign(COLORS,{jamuni:'#8849bd',bhura:'#865439',chaandi:'#c0c0c0'});
+const legacyParseA=parseUncached;
+parseUncached=function(raw){
+let quote=raw.match(/"[^"]*"|'[^']*'|“[^”]*”/),saved=quote?quote[0]:'',w=normalize(quote?raw.replace(saved,' '):raw),textual=/\b(likho|likhho|likhdo|likhna)\b/.test(w),extra={};
+const bad=()=>({error:'yeh line samajh nahi aayi: '+raw});
+if(/\brang badlo\b/.test(w)){let col=w.split(' ').find(k=>COLORS[k]||/^#[0-9a-f]{6}$/.test(k));return col?{id:'recolor',color:COLORS[col]||col}:bad()}
+if(/\bsarkao\b/.test(w)){let x=w.match(/\bx\s+(-?\d+(?:\.\d+)?)/),y=w.match(/\by\s+(-?\d+(?:\.\d+)?)/);return x&&y&&Math.abs(+x[1])<=4096&&Math.abs(+y[1])<=4096?{id:'move',dx:+x[1],dy:+y[1]}:bad()}
+if(/\b(bada|chhota) (karo|kardo|kar do)\b/.test(w)&&!textual){let n=w.match(/\b(\d+(?:\.\d+)?)\b/),factor=n?+n[1]:1.25;if(factor<=0||factor>10)return bad();return {id:'scale',factor:w.includes('chhota')?1/factor:factor}}
+if(/\bphoto ki shakal\b/.test(w)){let shape=w.split(' ').find(k=>['circle','star','heart','gol','sitara','dil'].includes(k));return shape?{id:'mask',mask:({gol:'circle',sitara:'star',dil:'heart'})[shape]||shape}:bad()}
+if(/\bkhatt badlo\b/.test(w)){let font=w.split(' ').find(k=>['serif','round','handwriting','sans'].includes(k));return font?{id:'fontstyle',font}:bad()}
+if(textual){for(let [key,word] of [['bold','mota'],['italic','jhuka'],['arc','gol'],['list','list'],['clock','waqt']]){if(new RegExp('\\b'+word+'\\b').test(w)){extra[key]=true;w=w.replace(new RegExp('\\b'+word+'\\b','g'),' ')}}
+let gap=w.match(/\bfaasla\s+(-?\d+(?:\.\d+)?)/);if(gap){if(Math.abs(+gap[1])>100)return bad();extra.spacing=+gap[1];w=w.replace(gap[0],' ')}
+if(extra.clock&&!saved)saved='"Waqt"';
+}
+let shade=/\bgehra\b/.test(w)?-.3:/\broshan\b/.test(w)?.3:0;if(shade)w=w.replace(/\b(gehra|roshan)\b/g,' ');
+if(!Object.keys(extra).length&&!shade)return legacyParseA(raw);
+let o=legacyParseA(w+' '+saved);if(o.error||o.skip)return o;
+Object.assign(o,extra);if(shade){let col=o.colors[0]||COLORS.sunehra;if(/^#[0-9a-f]{6}$/i.test(col))o.colors=[ '#'+col.slice(1).match(/../g).map(h=>{let c=parseInt(h,16);return Math.round(shade<0?c*(1+shade):c+(255-c)*shade).toString(16).padStart(2,'0')} ).join(''),...o.colors.slice(1)]}
+return o;
+};
+const fontFamilies={serif:'"Lora",serif',round:'"Nunito",sans-serif',handwriting:'"Caveat",cursive',sans:'system-ui,sans-serif'};
+var activeKhatt='sans';
+const oldPaintTextA=paintText;
+paintText=function(o,x,y,font,maxWidth){if(o.id==='urdu')return oldPaintTextA(o,x,y,font,maxWidth);ctx.font=(o.italic?'italic ':'')+(o.bold?'900 ':'700 ')+font+'px '+fontFamilies[o.fontStyle||'sans'];
+let text=o.clock?new Date().toLocaleString('en-GB'):o.text,lines=o.list?text.split(/\\n|\n|\s*\|\s*/):[text];
+if(!o.arc&&!o.list&&o.spacing===undefined&&!o.clock)return oldPaintTextA(o,x,y,font,maxWidth);
+ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((line,j)=>{let chars=Array.from(line),gap=o.spacing||0,widths=chars.map(c=>ctx.measureText(c).width),total=widths.reduce((a,b)=>a+b,0)+Math.max(0,chars.length-1)*gap,scale=Math.min(1,maxWidth/Math.max(1,total)),cursor=-total/2;ctx.save();ctx.translate(x,y+(j-(lines.length-1)/2)*font*1.45);ctx.scale(scale,scale);chars.forEach((c,i)=>{let pos=cursor+widths[i]/2;ctx.save();if(o.arc){let r=Math.max(font*2,total/Math.PI);ctx.rotate(pos/r);ctx.translate(0,-r);ctx.fillText(c,0,0)}else ctx.fillText(c,pos,0);ctx.restore();cursor+=widths[i]+gap});ctx.restore()});};
+const oldRenderA=render;
+render=function(o){if(!o.scale&&!o.mask)return oldRenderA(o);let m=o.mods||[],x=o.x??canvas.width*(m.includes('left')?.25:m.includes('right')?.75:.5),y=o.y??canvas.height*(m.includes('top')?.25:m.includes('bottom')?.75:.5),s=o.size??Math.min(canvas.width,canvas.height)*(m.includes('large')?.204:m.includes('small')?.0694:.1343);ctx.save();ctx.translate(x,y);ctx.scale(o.scale||1,o.scale||1);ctx.translate(-x,-y);if(o.mask){ctx.beginPath();if(o.mask==='circle')ctx.arc(x,y,s,0,Math.PI*2);else if(o.mask==='star'){let p=cachedGeometry('star',x,y,s);ctx.clip(p)}else{ctx.moveTo(x,y+s*.85);ctx.bezierCurveTo(x-s*2,y-s*.3,x-s*.7,y-s*1.6,x,y-s*.65);ctx.bezierCurveTo(x+s*.7,y-s*1.6,x+s*2,y-s*.3,x,y+s*.85)}if(o.mask!=='star')ctx.clip()}oldRenderA({...o,scale:undefined,mask:undefined});ctx.restore()};
+const phaseAExamples=['mota likho "SABR" sunehra','jhuka likho "Shukr"','gol likho "ALHAMDULILLAH"','khatt badlo serif','text likho "YAQEEN" faasla 8','list likho "Sabr | Shukr | Dua"','text likho "Sukoon" saaya','waqt likho','circle banao gehra laal','circle banao roshan hara','star banao jamuni','tree banao bhura','moon banao chaandi','rang badlo jamuni','sarkao x 20 y -30','bada karo','chhota karo','photo ghumao 30','photo ki shakal circle'];
+function phaseHelp(title,examples){let section=document.createElement('section'),h=document.createElement('h2');h.textContent=title;section.append(h);examples.forEach(example=>{let b=document.createElement('button');b.textContent=example;b.style='display:block;width:100%;margin:8px 0;text-align:left;overflow-wrap:anywhere';b.onclick=()=>{editor.value+='\n'+example;update()};section.append(b)});document.getElementById('help').prepend(section)}
+phaseHelp('V6 · Text, rang aur tabdeeli',phaseAExamples);
+let fonts=document.createElement('link');fonts.rel='stylesheet';fonts.href='https://fonts.googleapis.com/css2?family=Lora:wght@400;700&family=Nunito:wght@700;900&family=Caveat:wght@700&display=swap';document.head.append(fonts);fonts.onload=()=>document.fonts.ready.then(()=>{paintAsset='';previousKey='';update()});
+window.Mirzaimg.parseLine=parseLine;window.Mirzaimg.render=render;
+
+
+async function verifyPhases(){let results=[];for(let name of ['selfTest','advancedTest','natureTest','islamicTest','batch5Test','deepAccuracyTest']){try{let r=await window.Mirzaimg[name]();results.push({suite:name,...r})}catch(e){results.push({suite:name,error:String(e)})}}let added=[],record=(name,pass)=>added.push({name,pass:!!pass});for(let example of phaseAExamples)for(let prefix of ['', 'please ', 'zara ', '  '])for(let suffix of ['', ' please',' zara','  ']){let o=parseLine(prefix+example+suffix);record(prefix+example+suffix,!o.error&&!o.skip)}
+let save=editor.value;for(let [input,id,key,value] of [['mota likho "Sabr"','text','bold',true],['jhuka likho "Sabr"','text','italic',true],['gol likho "Sabr"','text','arc',true],['list likho "A | B"','text','list',true],['waqt likho','text','clock',true],['text likho "A" faasla 6','text','spacing',6]]){let o=parseLine(input);record(input+' semantic',o.id===id&&o[key]===value)}
+for(let line of ['rang badlo jamuni','sarkao x 20 y -30','bada karo','chhota karo']){editor.value='circle banao\n'+line;let r=update();record(line+' compiles',!r.errors.length&&scene.length===1)}editor.value=save;update();let r={suites:results.map(s=>({suite:s.suite,total:s.total,passed:s.passed,failed:s.failed,error:s.error})),newChecks:added.length,newPassed:added.filter(c=>c.pass).length,newFailures:added.filter(c=>!c.pass)};return r}
+window.Mirzaimg.verifyPhases=verifyPhases;
 
 </script></body></html>
