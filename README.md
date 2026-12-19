@@ -162,3 +162,34 @@ Test: Mirzaimg.verifyPhases() tamam pehle ke suites aur naye checks chalata hai.
 Mor banao ab peacock silhouette hai; purani muri lakeer ke liye mod / curve banao istemal karo. Internal curve id compatibility ke liye qayam hai. Jaan-daron mein chehre/ankhen nahin. Jhilmil preview ki halki twinkle reduced-motion mein band; PNG static rehta hai. Worker sparkles ki geometry banata hai; Worker na ho ya ?fallback=1 ho to wohi geometry main thread par. Pehle wali parser, pattern aur geometry caches aur heavy-scene chunking qayam hain.
 
 Is marhale mein 3,009 purane checks + 586 naye checks = 3,595/3,595 pass (synthetic non-face photo fixture shamil).
+
+
+## V6 · Marhala C (15 editor behtariyan)
+
+36. Dobara: script mein wapas ke baad dobara se woh item wapas.
+37. Editor mein line numbers aur scroll-sync gutter.
+38. Error button par tap se us line ka selection.
+39. Typing ke dauran hukm ki tajaveez; suggestion par tap se line bhar jati hai.
+40. TXT mehfooz karo: script ki .txt file.
+41. TXT kholo: 100 KB tak .txt; purane browser mein FileReader fallback.
+42. line hatao 3: teesri line aur yeh delete directive khud hat jata hai; 1–200 ki had.
+43. Script copy karo; Share button native Web Share jab milay, warna clipboard/Copy selection fallback.
+44. Canvas par do ungli pinch zoom; aik ungli pan jab zoom ho. Zoom +, Zoom −, Fit bhi hain.
+45. Poora preview: native fullscreen, na milay to CSS fullscreen. Band button ya Escape.
+46. Wapas/Dobara editor buttons aur Ctrl+Z/Ctrl+Shift+Z. Yeh typing history hai; script ka wapas/dobara drawn-item history hai.
+47. Tasveeri madad gallery: har hukm ke saath chhoti canvas misaal, idle waqt mein banti hai.
+48. Counter: expanded items aur grouped scenes ki ginti (scene aik group hai).
+49. Saved scripts mein naya naam likho, Naam badlo dabao. Duplicate naam mana hai.
+50. Koi bhi tasveer banao: tayari shuda achhe manzaron mein se random idea. Faces/music/watermark nahin.
+
+### Naya technical dhang, purane phone ka rasta
+
+UI aur persistence ES module mein alag scope mein hain; purana parser/render API compatibility bridge se qayam hai. IndexedDB library ko localStorage ki purani scripts se migrate/merge karta hai. Local copy bhi rehti hai; IndexedDB na ho ya na khul sake to localStorage; dono band hon to save error saaf nazar aata hai. Yeh device-local data hai, online sync nahin. requestIdleCallback na ho to setTimeout. Optional Google Fonts na aayen to system/serif/cursive fallbacks; Urdu ka pehla Nastaliq setup nahin badla.
+
+1,000 se zyada simple expanded items (circle/square/star + background, bina advanced styling) ke liye Worker vector scene tayyar karta hai; main canvas par aik atomic image paint hoti hai. Worker unavailable/failed ho, ya scene supported subset se bahar ho, to pehle ka cancellable chunked Canvas renderer chalta hai. Photo/text/pattern scenes ka asal renderer aur bounded parser/pattern/geometry caches qayam hain. OffscreenCanvas lazmi dependency nahin. Worker ki purani job nayi typing ko overwrite nahin karti.
+
+URL ke aakhir mein ?fallback=1 lagao: Worker, IndexedDB, Web Share, modern clipboard, requestIdleCallback aur native fullscreen ke alternate raste test hote hain. Pointer zoom buttons bhi hamesha rehte hain.
+
+### Verification
+
+Browser console mein: await Mirzaimg.verifyPhases(); phir await Mirzaimg.verifyEditor(). Pehla 3,668 checks (3,009 asal regression +659 naye), doosra 92 UI/storage/worker checks. Jama 3,760/3,760 (100%) candidate build mein normal aur forced fallback dono par pass. Phone viewport 390x844, horizontal overflow nahin. Is mein synthetic non-face photo fixture, autocomplete, error jump, pinch/reset, random scenes, gallery, temporary save/rename/delete, heavy-worker result aur stale-job cancellation shamil hain. Physical Redmi 8 hardware par measurement ka daawa nahin. Test saved script ko restore karta hai aur temporary library entry mita deta hai.
