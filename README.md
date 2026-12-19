@@ -129,3 +129,12 @@ Browser console: selfTest, advancedTest, natureTest, islamicTest, batch5Test aur
 - Naye build ka poora staged result: median22.90ms, slices taqreeban4ms. Purane synchronous command submission ke5.50ms se completion tez nahin; browser ko beech mein input process karne ka waqt dene ki wajah se wall time barhta hai. Is trade-off ko chhupaya nahin gaya. GPU completion/PNG encoding shamil nahin; physical Redmi8 test nahin. Device par numbers badlenge.
 
 Final checks: 3,009/3,009 pass. Pehle224+66+120+100+86 tests, aur await Mirzaimg.deepAccuracyTest() ke2,413 checks (is mein accuracyTest bhi shamil hai; dono ko double-count na karo). Photo checks ke liye pehle photo chuno. Deep tests mein chaar canvas formats, heavy cancellation, latest edit wins, resize, geometry cache, aur12 rapid input events ko aik debounced job mein jorna verify hota hai.
+
+
+## V6 · Marhala A (19 behtariyan)
+
+['mota likho "SABR" sunehra','jhuka likho "Shukr"','gol likho "ALHAMDULILLAH"','khatt badlo serif','text likho "YAQEEN" faasla 8','list likho "Sabr | Shukr | Dua"','text likho "Sukoon" saaya','waqt likho','circle banao gehra laal','circle banao roshan hara','star banao jamuni','tree banao bhura','moon banao chaandi','rang badlo jamuni','sarkao x 20 y -30','bada karo','chhota karo','photo ghumao 30','photo ki shakal circle']
+
+Misaal mein quoted text apne alfaaz se badlo. List mein | ya \n se nayi line. Khatt badlo serif / round / handwriting / sans agli Roman text par; Urdu Nastaliq apni jagah. Sarkao x/y relative pixels; bada/chhota default 1.25 guna, optional factor 0 se bara aur 10 tak. Photo ki shakal circle/star/heart aur photo ghumao degree; pehle photo chuno. Gehra 30% shade, roshan 30% tint. Font internet na ho to serif/cursive/system fallback rehta hai.
+
+Test: Mirzaimg.verifyPhases() tamam pehle ke suites aur naye checks chalata hai. Photo ke 4 checks ke liye synthetic non-face fixture istemal hota hai, asli photo wapas restore hoti hai.
